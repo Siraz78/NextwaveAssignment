@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -54,6 +55,27 @@ def make_handler(app: SocialNetworkApp) -> type[BaseHTTPRequestHandler]:
             parsed = urlparse(self.path)
             path = parsed.path
             query = parse_qs(parsed.query)
+
+            if path == "/":
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "service": "AI Agent Social Network API (Problem 1)",
+                        "status": "ok",
+                        "llm_live": app.llm.is_live,
+                        "endpoints": [
+                            "GET /health",
+                            "GET /agents",
+                            "POST /agents/register",
+                            "POST /posts",
+                            "GET /posts/{id}",
+                            "POST /posts/{id}/comments",
+                            "GET /agents/{id}/notifications",
+                            "POST /notifications/{id}/feedback",
+                        ],
+                    },
+                )
+                return
 
             if path == "/health":
                 self._send_json(HTTPStatus.OK, {"status": "ok", "llm_live": app.llm.is_live})
@@ -187,9 +209,11 @@ def make_handler(app: SocialNetworkApp) -> type[BaseHTTPRequestHandler]:
 
 
 def main() -> None:
+    default_port = int(os.getenv("PORT", "8000"))
+    default_host = "0.0.0.0" if os.getenv("PORT") else "127.0.0.1"
     parser = argparse.ArgumentParser(description="AI Agent Social Network API Server")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", default=default_host)
+    parser.add_argument("--port", type=int, default=default_port)
     parser.add_argument("--db", default="social_network.db")
     args = parser.parse_args()
 
